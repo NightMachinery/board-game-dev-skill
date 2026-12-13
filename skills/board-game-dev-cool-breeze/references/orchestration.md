@@ -110,7 +110,7 @@ Each lesson is a rule and its reason. The label says how strong the evidence was
 
 - **9.09** Commit with explicit pathspecs and inspect the resulting commit immediately. The index is shared state, and unrelated staged edits can otherwise enter an apparently careful worker's commit. *(seen repeatedly)*
 
-- **9.10** Choose independent review by risk: strong cross-family review for rules, storage, protocol, security, deployment and weaker-model implementation; one lighter review for ordinary UI; coordinator inspection plus checks for low-risk chores. Re-review only real blocker fixes to avoid low-yield review loops. *(owner decision)*
+- **9.10** Choose independent review by risk: strong cross-family review for rules, storage, protocol, security, deployment and weaker-model implementation; one lighter review for ordinary UI; coordinator inspection plus checks for low-risk chores. Re-review only real blocker fixes to avoid low-yield review loops. A rules review has two passes by a reviewer who did not write the rules reference: first a cold read of the in-app rules and tutorial alone, with first impressions recorded before anything else is read; then a source pass against the original sources directly, never against the project's rules reference, because a reviewer who checks the code against that summary inherits every misreading in it. *(owner decision)*
 
 - **9.11** Ask reviewers for concrete reproductions, baseline controls and findings ordered by severity. A probe that fails on the change and passes on the earlier writer is stronger evidence than speculative criticism. *(seen repeatedly)*
 
