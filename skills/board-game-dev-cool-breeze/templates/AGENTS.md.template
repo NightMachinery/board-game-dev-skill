@@ -87,7 +87,15 @@ Svelte 5 runes and event properties only. Prefer derived values; avoid effects
 that write state. Render whole server views with `$state.raw`. The client renders
 legal choices and sends their keys; it computes no costs, rules or legality.
 Keep leaf components usable in a standalone gallery. Use stable `data-act`
-action keys and semantic fixture anchors for browser tests.
+action keys and semantic fixture anchors for browser tests. Render interactive
+controls disabled until their component has mounted, so a tap before hydration
+is never silently lost.
+
+Confirm only moves that cannot be undone. With a mouse, a click on an offered
+object acts at once; on touch, the first tap arms an object that can also be
+inspected and a second tap on it acts. Word hints for the input in use. Draw
+game effects as symbol chips from the one shared effect component everywhere;
+full sentences go in tooltips and accessible names.
 
 Phone-first layouts, no horizontal board scroll, logical CSS for direction.
 Below the supported minimum size, show a notice asking for a larger window or
@@ -103,8 +111,9 @@ Use the custom tooltip helper, never native `title=` attributes. Each glyph or
 micro-element gets short translated meaning unless it repeats a visible label.
 Use only server-supplied numbers. The innermost registered anchor wins. Fine
 pointer hover waits briefly, keyboard focus shows it, Escape closes it. Passive
-touch tap shows; actionable touch tap still acts, long-press shows and its
-release never acts. A tap closing an open tip is swallowed. One tip at a time.
+touch tap shows; actionable touch tap still acts (or arms, as above),
+long-press shows and its release never acts. A tap closing an open tip is
+swallowed. One tip at a time.
 Keep icon-only controls accessibly named. Tooltips cannot be the only route to
 information needed for a move: card sheets and rules must carry it too.
 

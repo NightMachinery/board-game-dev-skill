@@ -13,8 +13,9 @@ matrix and probes; a production smoke suite.
 
 From the first playable milestone, keep one game driver in the repository. It reads the current
 redacted view through the read-only test hook (6.13), picks among the offered keys with a seeded
-policy or a supplied plan, and performs each choice through the real controls: select, arm,
-confirm, private choices and the hand-off between seats. It owns the readiness waits (6.14), so a
+policy or a supplied plan, and performs each choice through the real controls the way the input in use does (one click
+with a mouse, an arming tap and a second tap on touch; phone-ui 5.10): select, arm, confirm,
+private choices and the hand-off between seats. It owns the readiness waits (6.14), so a
 harness bug is fixed once for every later run. Its control mapping has offline tests against the
 component gallery.
 
@@ -50,7 +51,7 @@ Agents look at screenshots at two points, and each needs only the images that an
   pixels), in each direction or locale the change affects. Probes report overflow, bounds and
   console errors; only the image shows whether a player can read the state. This is part of the
   slice's own acceptance, not an extra reviewer.
-- **Review round.** At milestones the screens reviewer reads the full matrix (5.11) and player
+- **Review round.** At milestones the screens reviewer reads the full matrix (5.12) and player
   reviewers play real games (M10).
 
 Gallery images and real-game images prove different things. A gallery renders named synthetic

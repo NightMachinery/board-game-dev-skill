@@ -73,8 +73,10 @@ labels are translatable text. The project's own tooltip helper is used, never th
 `title`:
 
 - a fine pointer shows it on hover after a short delay and on keyboard focus; Escape closes it;
-- on touch, a tap shows it on an element with no action; an actionable element keeps its tap action
-  and shows the tooltip on a long-press, and releasing the long-press never triggers the action;
+- on touch, a tap shows it on an element with no action; an actionable element keeps its tap for
+  the action (a game object that can be inspected and played arms on the first tap and acts on a
+  second tap on the same object, phone-ui 5.10) and shows the tooltip on a long-press, and
+  releasing the long-press never triggers the action;
 - any tap closes an open tooltip and is swallowed, so it never acts on what lies beneath (the
   only exceptions are controls inside the bubble itself, below);
 - one tooltip at a time, the innermost one under the pointer or finger.
