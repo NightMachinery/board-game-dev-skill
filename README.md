@@ -42,9 +42,6 @@ it bootstraps the repository from the templates and works milestone by milestone
 - [themes/](skills/board-game-dev-cool-breeze/themes/): reusable art directions with their colour
   tokens, starting with the Persian Safavid illuminated garden (light) and its night variant.
 
-The skill builds original games. It implements mechanics in original code with original art and
-wording, and does not recreate a published game's name, art or look.
-
 ## License
 
 MIT. See [LICENSE](LICENSE).

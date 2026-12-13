@@ -83,7 +83,6 @@ a small detail.
 - **Filler animals or repeated motifs** unless the subject names them; a peacock on every card makes
   a set look repetitive.
 - **Anachronisms**: nothing that reads as a specific modern object, uniform or technology.
-- **Any likeness of a published game's art, card frames or iconography.**
 
 ## Kind templates
 

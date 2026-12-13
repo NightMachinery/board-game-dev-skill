@@ -3,7 +3,7 @@
 Copy this structure to `themes/<id>/style.md`. Define one coherent look per
 theme. A dark look is another theme with its own `mode`, never an OS switch.
 Keep subjects in game-wide `art/subjects.json`; optional theme subjects override
-individual entries. Original illustrations only, no copied official game art.
+individual entries.
 
 ## Style prefix (verbatim)
 

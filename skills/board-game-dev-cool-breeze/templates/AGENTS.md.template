@@ -131,7 +131,7 @@ batches in a browser. Generate bitmaps one at a time in the codex lane. Keep
 approved pixel-identical lossless WebP originals, derive shipped AVIF with byte
 budgets, and require an explicit review of the exact attempt. Rejected attempts
 stay private. Use the per-theme index with content-hashed URLs; missing art is
-a procedural placeholder. No copied official art, logos or frame designs.
+a procedural placeholder.
 Keep painting quality rules in the theme's style file. Self-host licensed fonts.
 
 Update docs in the same commit as the behavior they describe. Keep README

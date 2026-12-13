@@ -44,12 +44,10 @@ owner overrides one, record it in the project's decisions file and follow the ov
 
 Do these with the owner before any code. Explain each choice with its tradeoffs first, then ask.
 
-1. **The game and its legal footing.** Read [references/legal-ip.md](references/legal-ip.md). You
-   may implement a game's mechanics in original code, with original art, original rules wording
-   and an original name and look. You do not reproduce another game's name, art, card frames,
-   iconography, logo, rulebook text or trade dress. When the owner names a published game, say
-   plainly what you can build (an original game with similar mechanics, or a licensed or
-   public-domain one) and agree the new game's own name and identity. Record the decision.
+1. **The game and its identity.** Agree what is being built: the rules source (the owner's own
+   design, an existing game's rules, a variant), the game's name and look, and where the source
+   material is kept. Record the decision. [references/legal-ip.md](references/legal-ip.md) covers
+   provenance, licences and notices.
 2. **Scope.** The exact rules edition or design, the supported player counts, the modes (versus a
    bot, hot-seat on one device, online between devices), expansions in or out, and what is
    deliberately deferred.
