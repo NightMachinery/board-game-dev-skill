@@ -1,7 +1,8 @@
 // Rebuild per-theme progress from game subjects plus inherited theme overrides.
 import fs from 'node:fs/promises';
-import { themeGraph, subjectsFor, manifestFor, paths, project, hash, idPattern, writeJSON, main } from './lib.mjs';
+import { themeGraph, subjectsFor, manifestFor, paths, project, hash, idPattern, writeJSON, main, checkKindRatios } from './lib.mjs';
 await main(async ({ theme: id, check }) => {
+  checkKindRatios(project.art.kinds);
   const theme = await themeGraph(id), subjects = await subjectsFor(theme), old = await manifestFor(id);
   const styleHash = hash(await fs.readFile(theme.style)), assets = {};
   for (const key of Object.keys(subjects).sort()) {

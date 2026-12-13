@@ -48,7 +48,8 @@ its art before anyone could play it, and still had to reorder its plan to get th
    id, pinned content hash and required capabilities, read by every mode. The second card is then
    a row and a test, not a new service, endpoint or storage namespace. Acceptance: the committed
    game driver ([testing.md](testing.md)) plays it to a terminal outcome at phone and desktop
-   size, CI runs that game, and the owner can play it at the URL.
+   size, CI runs that game, every distinct object shows its own prototype picture
+   ([art-and-sound.md](art-and-sound.md), "Prototype art"), and the owner can play it at the URL.
 5. **M4: modules and catalogue.** Each optional module or rules area is a vertical slice: engine
    clauses with their tests, the view fields, the client display, and admission of one card that
    uses it. Engine clauses for several modules may run in parallel waves; their wire changes go
@@ -67,7 +68,7 @@ its art before anyone could play it, and still had to reorder its plan to get th
    suite, backups and rollback. Acceptance: a redeploy round trip with the smoke suite green.
 9. **M8: art.** The theme chosen at kickoff, a key visual of the main play screen picked by the
    owner, the manifest, a variety plan for each large kind and its subjects, a pilot through the
-   whole pipeline, then production one asset at a time with review, each batch also reviewed as a
+   whole pipeline, then production that replaces the prototype art one asset at a time with review, each batch also reviewed as a
    set ([art-and-sound.md](art-and-sound.md)). The pilot can start right after M1, in its own lane
    beside the build. Acceptance: every manifest entry is approved or has a recorded placeholder
    decision, every large kind passed its set review, within the byte budgets.

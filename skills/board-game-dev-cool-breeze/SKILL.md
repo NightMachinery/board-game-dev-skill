@@ -58,8 +58,13 @@ Do these with the owner before any code. Explain each choice with its tradeoffs 
    themes that fit, plus fresh ones drawn from the game's setting. For each, give its mood, palette,
    idiom, whether it is light or dark, how it reads at thumbnail size on a phone, what would make
    the game look like no other (the play screen, the symbols, the viewpoint, not only the
-   paintings), and what it costs to produce. The owner picks one to start with. A game launches with
-   **one** theme; more themes, including a dark one, come later through inheritance. See
+   paintings), and what it costs to produce. Show each theme instead of only describing it:
+   generate one image per candidate of the main play screen in a fixed mid-game state, at phone size
+   in portrait, and attach the images to the question. When more than one image model is
+   authorized, render at least one candidate in every one of them, so the owner compares the
+   generators on the same screen and also picks the generator. These images become the first key
+   visual candidates. The owner picks one theme to start with. A game launches with **one** theme;
+   more themes, including a dark one, come later through inheritance. See
    [references/themes.md](references/themes.md).
 5. **Operations.** Where it will be hosted and under which URL, the work window (continuous, a
    nightly window such as 00:00-10:00, or paused), which agent providers and accounts may be used,
@@ -78,7 +83,12 @@ adoption order. In short:
 
 1. Create the repository and the run directory (`USER-VERBATIM.md`, `STATE.md`, `NOTES.md`,
    `STORAGE.md`, `briefs/`, `results/`, `logs/`). Gitignore the task checklist and local state from
-   the first commit ([references/project-setup.md](references/project-setup.md)).
+   the first commit ([references/project-setup.md](references/project-setup.md)). Beside it,
+   create a private companion repository, `<game>-sources`, for the source material the owner
+   supplies or the project gathers (rulebooks, scans, photos, fan files, app data). Organise it by
+   subject and version, not by how a file arrived, store binaries with Git LFS, and keep an
+   inventory with each file's checksum and origin. The game repository and its docs refer to a
+   source by its inventory name only.
 2. Copy the templates and fill `tools/project.json`: project name, run directory, ports, theme,
    art kinds, hosting. Copy the chosen theme and every theme it inherits from into `themes/`.
 3. Create the Go module and the SvelteKit app, the root package with its lockfile, and CI, so
@@ -135,8 +145,9 @@ theme, not by order.
   ([references/phone-ui.md](references/phone-ui.md)).
 - **Bots** ([references/bots.md](references/bots.md)): random and greedy baselines first, honest
   observations only, measured strength before any named difficulty ships.
-- **Art and sound** ([references/art-and-sound.md](references/art-and-sound.md)): a pilot through
-  the whole pipeline before bulk production; a style prefix of technique only, a variety plan for
+- **Art and sound** ([references/art-and-sound.md](references/art-and-sound.md)): prototype art
+  for every distinct object from the first playable game; a pilot through the whole pipeline before
+  bulk production; a style prefix of technique only, a variety plan for
   each large kind, and each batch approved as a set on a thumbnail contact sheet; symbols, board
   and page in the paintings' idiom; vectors drawn by a strong model in a render, look,
   correct loop, bitmaps generated one at a time; approved originals committed losslessly; shipped

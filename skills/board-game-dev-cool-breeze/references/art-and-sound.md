@@ -12,10 +12,24 @@ Two pipelines, matched to what each asset needs, under one theme ([themes.md](th
   theme's style prefix, then the kind template, then the subject, then any amendment from review.
 - **Originals** are committed losslessly (WebP, pixel-identical to the generated PNG); **shipped**
   files are derived AVIF with content hashes and per-size byte budgets; the app references only
-  approved art through a generated index and draws placeholders for the rest.
+  approved art through a generated index and draws placeholders for the rest. The manifest records
+  for every original the generator and the model id, marked as confirmed or as a labelled guess
+  when the generator does not report it (a guess is never written as a confirmed id). Embed the
+  same fields in the image files only when the owner asks.
 - **Sound** comes from verified CC0 or compatible sources with provenance, is trimmed and normalized
   once, ships as small compressed files loaded after the first gesture, and keeps a synthesized
   fallback.
+
+## Prototype art
+
+From the first playable milestone, give every distinct object players compare (each card, enemy,
+relic, tile) its own generated picture, so playtests look like the game and nobody mistakes a
+shared placeholder for a bug. Mark each one `"prototype": true` in its subject entry, which the
+manifest carries, and approve it for play with that mark. Coverage matters more than finish here,
+so prototype art may be generated as a sheet of distinct subjects in one call and cut into panels.
+It still follows the theme's style prefix and the aspect ratio of its slot (8.10). Final art
+replaces it kind by kind through the normal pipeline (pilot, variety plan, set review), one picture
+per generation.
 
 ## Variety and one visual world
 
@@ -38,9 +52,9 @@ screen belongs to one world. Reviewing one picture at a time cannot see either p
   meet it, and rejects the batch if neighbours share a scheme or one motif appears in more than
   about a third of the pictures. The per-image checks (8.08) still apply.
 - **One visual world.** Symbols, dice, the board and the page chrome are drawn in the paintings'
-  idiom, not taken from a generic icon set. Before bulk painting, design the main play screen as a
-  key visual: two or three mockups of one fixed mid-game state at phone and desktop size, from
-  which the owner picks. It gates the style file and the art production, not gameplay work.
+  idiom, not taken from a generic icon set. Before bulk painting, refine the main play screen's key
+  visual from the kickoff images into two or three mockups of one fixed mid-game state at phone
+  and desktop size, from which the owner picks. It gates the style file and the art production, not gameplay work.
 
 ## Lessons
 
@@ -52,7 +66,7 @@ Each lesson is a rule and its reason. The label says how strong the evidence was
 
 - **8.03** Prove a small pilot through generation, critique, cropping, encoding and real UI placement before scaling. Attractive raw samples did not alone establish that a whole asset kind would ship correctly. *(seen repeatedly)*
 
-- **8.04** Generate bitmap assets one at a time through a shared resource lane. Sequential production limits resource contention and makes approval, retries and provenance easier to track. *(owner decision)*
+- **8.04** Generate final bitmap assets one at a time through a shared resource lane; only prototype art may come as a sheet. Sequential production limits resource contention and makes approval, retries and provenance easier to track. *(owner decision)*
 
 - **8.05** Keep approved originals losslessly in version control and verify decoded pixels during conversion. Regenerate delivery formats from the original rather than progressively recompressing shipped files. *(seen repeatedly)*
 
@@ -64,7 +78,7 @@ Each lesson is a rule and its reason. The label says how strong the evidence was
 
 - **8.09** Keep game numbers, localized text, costs and live effects outside paintings. Code-rendered overlays stay translatable and correct when rules or layout change. *(seen repeatedly)*
 
-- **8.10** Give asset kinds their own crop, margin, edge and masking rules. A vignette suitable for a card can damage a crisp token rim or make a texture impossible to tile. *(seen repeatedly)*
+- **8.10** Give asset kinds their own crop, margin, edge and masking rules. A vignette suitable for a card can damage a crisp token rim or make a texture impossible to tile. Each kind's entry names the aspect ratio of the slot it fills, measured in the real layout, and its generation size has that ratio, so no picture is cropped from another shape; square pictures cropped into landscape card frames lost their subjects. A browser check compares each decoded image's ratio with its rendered frame. *(seen repeatedly)*
 
 - **8.11** Draw icons at their smallest actual use size and simplify geometry before thinning features. Scaling a detailed large drawing down can erase gaps and merge important symbols. *(seen repeatedly)*
 
@@ -86,7 +100,7 @@ Each lesson is a rule and its reason. The label says how strong the evidence was
 
 - **8.20** Unlock audio on a user gesture, load files lazily, bound overlapping voices and retain a synthesized fallback. Sound loading must neither delay play nor replay an event that already passed. *(seen repeatedly)*
 
-- **8.21** Reference only approved assets through a generated availability index and render deliberate placeholders for the rest. Approval state should control delivery, so incomplete art production never creates broken images or ships a rejected attempt. *(seen repeatedly)*
+- **8.21** Reference only approved assets through a generated availability index and render deliberate placeholders for the rest, never one picture shared by a whole family of objects, which players read as a bug. Approval state should control delivery, so incomplete art production never creates broken images or ships a rejected attempt. *(seen repeatedly)*
 
 - **8.22** Keep the style prefix to technique and let each subject choose its motifs, sky and viewpoint. A prefix that named cypresses, pastel hills, ornamental clouds, an ivory sky and a sun disc put all of them into every one of 63 destination paintings. *(seen once)*
 

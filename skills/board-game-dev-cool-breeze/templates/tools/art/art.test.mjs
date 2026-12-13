@@ -8,7 +8,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 const scratch = await fs.mkdtemp(path.join(os.tmpdir(), 'bgd-art-test-'));
 process.env.BGD_ART_ROOT = scratch;
 process.env.BGD_RUN_DIR = path.join(scratch, 'private');
-const { writeJSON, paths, themeGraph, subjectsFor, hash, project } = await import('./lib.mjs');
+const { writeJSON, paths, themeGraph, subjectsFor, hash, project, checkKindRatios, imageProvenance } = await import('./lib.mjs');
 const { buildIndex } = await import('./index.mjs');
 test.after(() => fs.rm(scratch, { recursive: true, force: true }));
 async function theme(id, inherits = [], extras = {}) {
@@ -106,4 +106,20 @@ test('generation honors the configured inherited codex lane', async () => {
   assert.equal(result.status, 1, result.stderr);
   assert.match(result.stderr, /approved art cannot be regenerated/);
   assert.doesNotMatch(result.stdout, /unexpected guard reexec/);
+});
+
+test('each shipped size keeps its kind generation ratio', () => {
+  checkKindRatios(project.art.kinds);  // The template's own kinds pass.
+  checkKindRatios({ card: { gen: '1536x1024', sizes: [{ name: 'main', w: 480, h: 320 }] } });
+  assert.throws(() => checkKindRatios({ card: { gen: '1536x1024', sizes: [{ name: 'main', w: 480, h: 360 }] } }),
+    /card: size main \(480x360\) does not have the 1536x1024 generation ratio/);
+  assert.throws(() => checkKindRatios({ card: { gen: 'square', sizes: [] } }), /gen must be WIDTHxHEIGHT/);
+});
+
+test('provenance names the generator and labels an unconfirmed model as a guess', () => {
+  assert.deepEqual(imageProvenance({}), { generator: 'codex image_gen', model: 'unknown', modelConfirmed: false });
+  assert.deepEqual(imageProvenance({ generator: { name: 'other', model: 'm-1' } }),
+    { generator: 'other', model: 'm-1', modelConfirmed: false });
+  assert.equal(imageProvenance({ generator: { model: 'm-1', model_confirmed: true } }).modelConfirmed, true);
+  assert.equal(imageProvenance({ generator: { model_confirmed: true } }).modelConfirmed, false);
 });

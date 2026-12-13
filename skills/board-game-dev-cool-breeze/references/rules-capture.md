@@ -6,8 +6,8 @@ check the code against something the code did not produce.
 Artifacts: `docs/rules/` (the reference, one file per area), a glossary of recurring terms, the
 sources list (what was consulted and what was not available), the data tables, and
 `docs/rules/decisions.md` with one entry per ruling: the competing values, the choice, the reason,
-the evidence and what remains uncertain. Downloaded rulebooks and photos stay out of the
-repository.
+the evidence and what remains uncertain. Source files live in the private sources repository
+(SKILL.md, Phase 1), never in the game repository.
 
 ## Catalogues at scale
 

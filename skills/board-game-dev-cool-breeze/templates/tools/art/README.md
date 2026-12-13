@@ -6,7 +6,14 @@ fast renderer also needs librsvg. Tools call executable files directly, without
 shell aliases. Set `CODEX_BIN` to the real Codex binary's absolute path.
 
 Project settings live in `tools/project.json`: `themes_dir`, `default_theme`,
-and `art.kinds` with generation size and shipped sizes (`name,w,h,budget` bytes).
+`art.generator` and `art.kinds` with generation size and shipped sizes
+(`name,w,h,budget` bytes). Measure each kind's slot in the real layout: every
+shipped size must have the generation size's ratio, because processing crops
+to each size, and `manifest.mjs` refuses a kind that does not. `art.generator`
+names the generator and model (`model_confirmed: false` labels the model a
+guess); each generated attempt records it with its date as `provenance` in the
+manifest. Prototype art is a subject with `"prototype": true`, which the
+manifest carries.
 `BGD_ART_ROOT` points tests at another data tree; `BGD_RUN_DIR` keeps attempts
 private and shares the guard's state directory.
 

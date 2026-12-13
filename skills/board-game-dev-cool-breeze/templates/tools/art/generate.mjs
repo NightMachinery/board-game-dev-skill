@@ -5,7 +5,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { themeGraph, manifestFor, paths, assetAt, run, writeJSON, main, root } from './lib.mjs';
+import { themeGraph, manifestFor, paths, assetAt, run, writeJSON, main, root, imageProvenance } from './lib.mjs';
 async function snapshot(dir) {
   try { return (await fs.readdir(dir, { recursive: true })).filter((x) => x.endsWith('.png')); }
   catch (e) { if (e.code === 'ENOENT') return []; throw e; }
@@ -45,7 +45,8 @@ await main(async (args) => {
   const attempt = a.attempt + 1, dest = path.join(paths(args.theme).raw, args.id, `${attempt}.png`);
   await fs.mkdir(path.dirname(dest), { recursive: true });
   await fs.copyFile(src, dest, fs.constants.COPYFILE_EXCL);
-  Object.assign(a, { attempt, status: 'generated', promptAmend: amendment });
+  Object.assign(a, { attempt, status: 'generated', promptAmend: amendment,
+    provenance: { ...imageProvenance(), generatedAt: new Date().toISOString() } });
   delete a.outputs; delete a.approvedAttempt;
   await writeJSON(paths(args.theme).manifest, m);
   console.log(dest);

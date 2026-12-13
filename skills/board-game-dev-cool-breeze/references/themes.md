@@ -6,8 +6,12 @@ of the whole game, without copying assets between them.
 
 ## The kickoff conversation
 
-At the start of a game, before any art is produced, propose three to five themes and let the owner
-choose one. For each candidate, give:
+At the start of a game, before any game art is produced, propose three to five themes and let the
+owner choose one. For each candidate, give:
+
+- a generated image of the main play screen in that theme, in a fixed mid-game state at phone size
+  in portrait (with several authorized image models, at least one candidate from each, so the owner
+  also picks the generator);
 
 - its mood and idiom in a sentence (for example "a Safavid manuscript page: flat perspective, ink
   outlines, jewel-tone gouache");

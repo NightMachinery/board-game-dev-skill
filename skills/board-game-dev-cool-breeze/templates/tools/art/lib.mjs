@@ -73,6 +73,26 @@ export function assetAt(manifest, id) {
   if (!idPattern.test(id) || !manifest.assets[id]) throw new Error(`unknown asset: ${id}`);
   return manifest.assets[id];
 }
+// process.mjs fills and crops the original to every shipped size, so a size
+// whose ratio differs from the generation size cuts into the subject. Measure
+// each slot in the real layout and give its kind that ratio.
+export function checkKindRatios(kinds = project.art?.kinds ?? {}) {
+  for (const [kind, spec] of Object.entries(kinds)) {
+    const [w, h] = String(spec.gen).split('x').map(Number);
+    if (!(w > 0 && h > 0)) throw new Error(`art kind ${kind}: gen must be WIDTHxHEIGHT`);
+    for (const size of spec.sizes ?? [])
+      if (Math.abs(size.w / size.h - w / h) > 0.02)
+        throw new Error(`art kind ${kind}: size ${size.name} (${size.w}x${size.h}) does not have the ${spec.gen} generation ratio`);
+  }
+}
+// Who made a picture, recorded on every generated attempt. A model id the
+// generator does not report stays a labelled guess (model_confirmed false).
+export function imageProvenance(art = project.art ?? {}) {
+  const generator = art.generator ?? {};
+  const model = generator.model || 'unknown';
+  return { generator: generator.name || 'codex image_gen', model,
+    modelConfirmed: generator.model_confirmed === true && model !== 'unknown' };
+}
 export const run = promisify(execFile);
 export async function rgba(file) {
   return (await run('magick', [file, '-alpha', 'on', '-depth', '16', 'rgba:-'],
