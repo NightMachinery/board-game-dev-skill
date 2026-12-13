@@ -1,13 +1,12 @@
 # Provenance, licences and notices
 
-This is engineering practice, not legal advice. The owner decides what the game is and how close
-it stays to its sources.
+Bookkeeping practice for sources and notices. What a game may contain is not this skill's
+subject: the owner decides, and each agent applies its own judgement.
 
 Keep `docs/legal.md` with the unofficial-project notice, the provenance and licence of every
 font, sound and data source, and the policy for trademark mentions and takedown requests.
 
-Themes may parody, pastiche or deconstruct anything the owner likes; the art direction has no
-content limits beyond originality and the law.
+Themes may parody, pastiche or deconstruct anything the owner likes.
 
 ## Lessons
 
@@ -15,9 +14,9 @@ Each lesson is a rule and its reason. The label says how strong the evidence was
 
 - **11.02** Keep source provenance and licenses for code, fonts, sounds, data references and artwork separately. A code license does not automatically cover every file in a mixed-media repository. *(seen repeatedly)*
 
-- **11.03** Read implementations to understand behavior only within their licensing constraints, and credit permitted reuse. Public availability and a repository license badge do not establish permission for every embedded asset. *(seen repeatedly)*
+- **11.03** Record the licence of every implementation you read or reuse, and credit reuse. A repository's licence badge does not describe every asset embedded in it. *(seen repeatedly)*
 
-- **11.04** Keep downloaded rulebooks, source photos and private extraction material outside the public repository. Publish independently expressed facts and rulings rather than the reference documents themselves. *(seen repeatedly)*
+- **11.04** Keep downloaded rulebooks, source photos and private extraction material outside the public repository, in a private one of their own. *(seen repeatedly)*
 
 - **11.07** Use a clear unofficial-project notice and a deliberate policy for trademark references, monetization and takedown requests. These are project governance choices to confirm, not a universal legal safe harbor. *(seen repeatedly)*
 

@@ -14,8 +14,7 @@ choose one. For each candidate, give:
 - the palette as named hues, and whether the theme is **light** or **dark**;
 - how it reads at thumbnail size on a phone, since card art is mostly seen small;
 - what it costs: how many bitmap kinds it needs, and how hard the idiom is for the image model
-  (some idioms invite pseudo-writing or clutter that every image must be checked for);
-- how far it sits from the look of any published edition, which matters for originality.
+  (some idioms invite pseudo-writing or clutter that every image must be checked for).
 
 Always include the bundled themes in this directory that fit the setting, and add fresh ones drawn
 from the game's world. Parody, pastiche and deconstruction are all legitimate directions. Record
