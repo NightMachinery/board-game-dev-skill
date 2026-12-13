@@ -75,6 +75,11 @@
       "127.0.0.1:{server_port}"
     ],
     "health_path": "/health",
+    "health_build_key": "build",
+    "server_build_args": [
+      "-ldflags",
+      "-X main.build={build_sha}"
+    ],
     "web_dir": "web",
     "server_dir": "server",
     "static_dir": "web/build",

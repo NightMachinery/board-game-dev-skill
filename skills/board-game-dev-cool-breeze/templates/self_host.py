@@ -79,6 +79,13 @@ ADAPTED_TEXT_HIDE = './Caddyfile'
 BEGIN = f'# BEGIN {NAME} self_host.py'
 END = f'# END {NAME} self_host.py'
 SESSIONS = tuple(f'{NAME}-{suffix}' for suffix in ('server', 'dev-server', 'dev-web'))
+# What a build reports as its commit: hosting.server_build_args may carry the
+# {build_sha} placeholder (for example in -ldflags), filled from --build-sha,
+# BGD_BUILD_SHA or the checkout's git HEAD, with -dirty for local edits.
+BUILD_SHA_RE = re.compile(r'[0-9A-Za-z][0-9A-Za-z._-]{0,63}')
+# A prebuilt release bundle (tools/ship.py build) holds release.json, the
+# target binary as bin/<name> and the static build as static/.
+RELEASE_MANIFEST = 'release.json'
 PROXY_ENV_NAMES = (
     'ALL_PROXY', 'all_proxy', 'HTTP_PROXY', 'http_proxy', 'HTTPS_PROXY',
     'https_proxy', 'NO_PROXY', 'no_proxy', 'npm_config_proxy', 'npm_config_https_proxy'
@@ -210,7 +217,7 @@ def render_caddy_block(site, mode, ports):
         frontend = (f'\t\treverse_proxy localhost:{ports["dev"]}' if mode == 'dev' else
                     f'\t\troot * {json.dumps(str(STATIC_DIR))}\n'
                     '\t\theader Cache-Control "no-cache"\n'
-                    '\t\ttry_files {path} /200.html\n\t\tfile_server')
+                    '\t\ttry_files {path} {path}.html /200.html\n\t\tfile_server')
         body = f'''    @backend path /api /api/* /ws /health
     handle @backend {{
         reverse_proxy localhost:{ports['server']}
@@ -238,12 +245,38 @@ def guarded(kind, argv, *, cwd=ROOT):
          *argv], cwd=cwd, env=env)
 
 
+def build_sha(explicit=None, *, env=None, root=None):
+    """The commit a build reports: explicit, else BGD_BUILD_SHA, else git HEAD.
+
+    Read from the live checkout before the candidate copy, which has no .git.
+    A tree outside any repository of its own (a release directory) is "dev"."""
+    env = os.environ if env is None else env
+    value = explicit or env.get('BGD_BUILD_SHA')
+    if not value:
+        root = Path(ROOT if root is None else root).resolve()
+        top = run(['git', '-C', root, 'rev-parse', '--show-toplevel'], check=False, capture=True)
+        if top.returncode != 0 or Path(top.stdout.strip()).resolve() != root:
+            return 'dev'
+        value = run(['git', '-C', root, 'rev-parse', '--short=12', 'HEAD'], capture=True).stdout.strip()
+        # Tracked edits mark the build dirty; untracked files do not.
+        if run(['git', '-C', root, 'diff', '--quiet', 'HEAD', '--'], check=False, capture=True).returncode != 0:
+            value += '-dirty'
+    if not BUILD_SHA_RE.fullmatch(value):
+        raise ValueError('build SHA must be 1 to 64 letters, digits, dots, dashes or underscores')
+    return value
+
+
+def server_build_args(sha):
+    return [str(arg).replace('{build_sha}', sha) for arg in HOSTING.get('server_build_args', [])]
+
+
 @dataclass(frozen=True)
 class Candidate:
     root: Path
     tree: Path
     binary: Path
     static: Path
+    build_sha: str | None = None
 
 
 def project_path(tree, configured):
@@ -255,8 +288,9 @@ def project_path(tree, configured):
     return result
 
 
-def build(install=False):
+def build(install=False, sha=None):
     """Build only in a separate source tree, leaving all live paths untouched."""
+    sha = build_sha() if sha is None else sha
     STATE.mkdir(exist_ok=True)
     candidates = STATE / 'candidates'
     candidates.mkdir(exist_ok=True)
@@ -288,19 +322,62 @@ def build(install=False):
             shutil.rmtree(destination)  # Only the newly copied candidate's embed output.
         shutil.copytree(static, destination)
     binary = staging / NAME
-    build_server(output=binary, cwd=server)
+    build_server(output=binary, cwd=server, sha=sha)
     if not binary.is_file() or not os.access(binary, os.X_OK):
         raise RuntimeError('candidate binary missing or not executable')
-    return Candidate(staging, tree, binary, static)
+    return Candidate(staging, tree, binary, static, sha)
 
 
-def build_server(*, output=None, cwd=None):
+def build_server(*, output=None, cwd=None, sha=None):
     destination = Path(output) if output is not None else BIN
     destination.parent.mkdir(parents=True, exist_ok=True)
     candidate = destination.with_suffix('.new')
-    guarded('build', ['go', 'build', '-trimpath', *HOSTING.get('server_build_args', []),
+    sha = build_sha() if sha is None else sha
+    guarded('build', ['go', 'build', '-trimpath', *server_build_args(sha),
                      '-o', str(candidate), HOSTING['server_package']], cwd=cwd or SERVER_DIR)
     candidate.replace(destination)
+
+
+def read_release(bundle):
+    """Validate a prebuilt bundle and return (manifest, binary, static)."""
+    bundle = Path(bundle).expanduser().resolve()
+    manifest = json.loads((bundle / RELEASE_MANIFEST).read_text())
+    if not isinstance(manifest, dict) or manifest.get('name') != NAME:
+        raise ValueError(f'{bundle} is not a {NAME} release bundle')
+    if not BUILD_SHA_RE.fullmatch(str(manifest.get('build_sha', ''))):
+        raise ValueError('release bundle has no valid build_sha')
+    binary, static = bundle / 'bin' / NAME, bundle / 'static'
+    if not binary.is_file() or binary.is_symlink():
+        raise RuntimeError(f'release bundle lacks bin/{NAME}')
+    if not (static / '200.html').is_file():
+        raise RuntimeError('release bundle lacks static/200.html')
+    return manifest, binary, static
+
+
+def stage_prebuilt(bundle):
+    """Copy a release bundle into a private candidate. Nothing compiles here:
+    small hosts run a binary built elsewhere (tools/ship.py)."""
+    manifest, binary, static = read_release(bundle)
+    STATE.mkdir(exist_ok=True)
+    candidates = STATE / 'candidates'
+    candidates.mkdir(exist_ok=True)
+    staging = Path(tempfile.mkdtemp(prefix='release-', dir=candidates))
+    staged_binary = staging / NAME
+    shutil.copyfile(binary, staged_binary)
+    staged_binary.chmod(0o755)
+    shutil.copytree(static, staging / 'static', symlinks=False)
+    return Candidate(staging, staging, staged_binary, staging / 'static', manifest['build_sha'])
+
+
+def health_build(port, path, key):
+    """The build the health endpoint reports, or None when it is not JSON."""
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    with opener.open(f'http://127.0.0.1:{port}{path}', timeout=2) as response:
+        try:
+            body = json.loads(response.read())
+        except ValueError:
+            return None
+    return body.get(key) if isinstance(body, dict) else None
 
 
 def install_candidate(candidate):
@@ -350,6 +427,11 @@ def check_candidate(candidate, site):
         wait_health(ports['server'], HOSTING['health_path'])
         if HOSTING.get('static', 'caddy') == 'embedded':
             wait_health(ports['server'], '/')
+        key = HOSTING.get('health_build_key')
+        if key and candidate.build_sha:
+            reported = health_build(ports['server'], HOSTING['health_path'], key)
+            if reported != candidate.build_sha:
+                raise RuntimeError(f'candidate reports build {reported!r}, expected {candidate.build_sha!r}')
         run(['tmux', 'has-session', '-t', session])
     finally:
         run(['tmux', 'kill-session', '-t', session], check=False, capture=True)
@@ -399,7 +481,10 @@ def deployment_lock():
         yield
 
 
-def deploy(command, url=None, *, caddy_layout=None, caddyfile=None, caddy_sites=None):
+def deploy(command, url=None, *, caddy_layout=None, caddyfile=None, caddy_sites=None,
+           prebuilt=None, sha=None):
+    if prebuilt and command not in ('setup', 'redeploy'):
+        raise ValueError('--prebuilt applies to setup and redeploy only')
     previous = json.loads(CONFIG_FILE.read_text()) if CONFIG_FILE.exists() else {}
     if command == 'status':
         print(json.dumps(previous, indent=2))
@@ -432,7 +517,10 @@ def deploy(command, url=None, *, caddy_layout=None, caddyfile=None, caddy_sites=
     caddy_stamp = proxy_stamp(caddy_config)
     candidate = None
     if command in ('setup', 'redeploy'):
-        candidate = build(install=True)
+        if prebuilt:
+            candidate = stage_prebuilt(prebuilt)
+        else:
+            candidate = build(install=True, sha=build_sha(sha))
         check_candidate(candidate, site)
     if proxy_stamp(caddy_config) != caddy_stamp:
         raise RuntimeError('proxy config drift')
@@ -441,7 +529,7 @@ def deploy(command, url=None, *, caddy_layout=None, caddyfile=None, caddy_sites=
     if candidate is not None:
         install_candidate(candidate)
     elif mode == 'dev':
-        build_server()
+        build_server(sha=build_sha(sha))
     # tmux kill-session can return before listener teardown completes.
     preferred = previous.get('ports', {k: PROJECT['ports'][k] for k in ('server', 'dev')})
     until = time.monotonic() + 3
@@ -472,11 +560,15 @@ def main():
                         help='Caddy edit layout: inline block in --caddyfile or imported --caddy-sites fragment')
     parser.add_argument('--caddyfile', help='path to full top-level Caddyfile')
     parser.add_argument('--caddy-sites', help='path to managed Caddy sites fragment (requires fragment layout)')
+    parser.add_argument('--prebuilt', metavar='BUNDLE',
+                        help='setup/redeploy from a release bundle made by tools/ship.py build, compiling nothing')
+    parser.add_argument('--build-sha', help='commit the built server reports (default BGD_BUILD_SHA, else git HEAD)')
     args = parser.parse_args()
     try:
         with deployment_lock():
             deploy(args.command, args.url,
-                   caddy_layout=args.caddy_layout, caddyfile=args.caddyfile, caddy_sites=args.caddy_sites)
+                   caddy_layout=args.caddy_layout, caddyfile=args.caddyfile, caddy_sites=args.caddy_sites,
+                   prebuilt=args.prebuilt, sha=args.build_sha)
     except (ValueError, RuntimeError, OSError, subprocess.CalledProcessError,
             CaddyUnreachable, CaddyRejected, CaddyUnsure, CaddyMismatch) as exc:
         print(f'self-host: {exc}', file=sys.stderr)

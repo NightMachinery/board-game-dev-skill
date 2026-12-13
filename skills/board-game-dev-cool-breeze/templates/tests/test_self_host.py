@@ -55,7 +55,7 @@ class HostingTests(unittest.TestCase):
             text = host.render_caddy_block(host.parse_site_url(f'{scheme}://example.test'), 'prod', ports)
             self.assertIn(f'{other}://example.test {{\n    redir {scheme}://example.test{{uri}} permanent', text)
             self.assertIn('file_server', text)
-            self.assertIn('try_files {path} /200.html', text)
+            self.assertIn('try_files {path} {path}.html /200.html', text)
             self.assertIn('reverse_proxy localhost:42111', text)
             self.assertNotIn('localhost:42112', text)
 
@@ -135,7 +135,7 @@ class HostingTests(unittest.TestCase):
         for command in ('start', 'dev-start'):
             events = []
             with self.subTest(command=command), patch.object(host, 'build') as build, \
-                 patch.object(host, 'build_server', side_effect=lambda: events.append('build-server')), \
+                 patch.object(host, 'build_server', side_effect=lambda **kw: events.append('build-server')), \
                  patch.object(host, 'stop_sessions', side_effect=lambda: events.append('stop')), \
                  patch.object(host, 'port_free', return_value=True), \
                  patch.object(host, 'start_components', side_effect=lambda *a: events.append('start')), \
@@ -243,6 +243,153 @@ class HostingTests(unittest.TestCase):
             host.guarded('build', ['go', 'build'])
             self.assertEqual(run.call_args.kwargs['env']['GOTOOLCHAIN'], host.GO_TOOLCHAIN)
             self.assertNotIn('HEAVY_NOTIFY', run.call_args.kwargs['env'])
+
+
+    def _git_repo(self):
+        def git(*args):
+            subprocess.run(['git', '-C', str(self.root), *args], check=True, capture_output=True,
+                           env={**os.environ, 'GIT_CONFIG_GLOBAL': os.devnull, 'GIT_CONFIG_NOSYSTEM': '1',
+                                'GIT_AUTHOR_NAME': 'Test', 'GIT_AUTHOR_EMAIL': 'test@example.test',
+                                'GIT_COMMITTER_NAME': 'Test', 'GIT_COMMITTER_EMAIL': 'test@example.test'})
+        git('init', '-q')
+        (self.root / 'tracked.txt').write_text('one')
+        git('add', 'tracked.txt')
+        git('commit', '-q', '--no-gpg-sign', '-m', 'first')
+        head = subprocess.run(['git', '-C', str(self.root), 'rev-parse', 'HEAD'], check=True,
+                              capture_output=True, text=True).stdout.strip()
+        return head
+
+    def test_build_sha_reads_git_head_and_marks_dirty_trees(self):
+        head = self._git_repo()
+        self.assertEqual(host.build_sha(env={}), head[:12])
+        (self.root / 'tracked.txt').write_text('two')
+        self.assertEqual(host.build_sha(env={}), head[:12] + '-dirty')
+        (self.root / 'untracked.txt').write_text('new')  # Untracked files do not count, as in the Makefile.
+        (self.root / 'tracked.txt').write_text('one')
+        self.assertEqual(host.build_sha(env={}), head[:12])
+
+    def test_build_sha_prefers_explicit_then_environment_and_validates(self):
+        self.assertEqual(host.build_sha('abc123', env={'BGD_BUILD_SHA': 'def456'}), 'abc123')
+        self.assertEqual(host.build_sha(env={'BGD_BUILD_SHA': 'def456'}), 'def456')
+        # A tree that is not itself a repository root (a release directory) reports dev.
+        self.assertEqual(host.build_sha(env={}), 'dev')
+        for bad in ('-x', 'a b', 'a;rm', 'x' * 65, '$(id)'):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                host.build_sha(bad, env={})
+
+    def test_build_sha_reaches_go_build_args(self):
+        config = dict(host.HOSTING, server_package='./cmd/game',
+                      server_build_args=['-ldflags', '-X main.build={build_sha}'])
+        def guarded_build(kind, argv, *, cwd):
+            Path(argv[argv.index('-o') + 1]).write_text('bin')
+        with patch.object(host, 'HOSTING', config), patch.object(host, 'guarded', side_effect=guarded_build) as guarded:
+            host.build_server(output=self.root / 'bin/game', cwd=self.root, sha='0123456789ab-dirty')
+        argv = guarded.call_args.args[1]
+        self.assertEqual(argv[argv.index('-ldflags') + 1], '-X main.build=0123456789ab-dirty')
+        self.assertNotIn('{build_sha}', ' '.join(argv))
+
+    def test_candidate_build_takes_sha_from_live_checkout_before_copying(self):
+        head = self._git_repo()
+        (self.root / 'pnpm-lock.yaml').write_text('lock')
+        (self.root / 'server').mkdir(); (self.root / 'web').mkdir()
+        config = dict(host.HOSTING, static='caddy', static_dir='build',
+                      server_build_args=['-ldflags', '-X main.build={build_sha}'])
+        seen = []
+        def guarded(kind, argv, *, cwd):
+            self.assertFalse((Path(cwd) / '.git').exists())
+            if argv[0] == 'pnpm' and argv[-1] == 'build':
+                (Path(cwd) / 'build').mkdir()
+                (Path(cwd) / 'build/200.html').write_text('new html')
+            if argv[:2] == ['go', 'build']:
+                seen.append(argv)
+                binary = Path(argv[argv.index('-o') + 1]); binary.write_text('bin'); binary.chmod(0o755)
+        with patch.object(host, 'HOSTING', config), patch.object(host, 'guarded', side_effect=guarded), \
+             patch.dict(os.environ, {'BGD_BUILD_SHA': ''}):
+            candidate = host.build(install=False)
+        self.assertEqual(candidate.build_sha, head[:12])  # The new files are untracked, as in the Makefile.
+        self.assertIn(f'-X main.build={candidate.build_sha}', seen[0])
+
+    def test_deploy_passes_build_sha_to_candidate_and_dev_builds(self):
+        candidate = Mock()
+        with patch.object(host, 'build', return_value=candidate) as build, \
+             patch.object(host, 'check_candidate'), patch.object(host, 'stop_sessions'), \
+             patch.object(host, 'install_candidate'), patch.object(host, 'port_free', return_value=True), \
+             patch.object(host, 'start_components'), patch.object(host, 'apply_caddy'), \
+             patch.object(host, 'build_server') as build_server:
+            host.STATIC_DIR.mkdir(exist_ok=True)
+            (host.STATIC_DIR / '200.html').write_text('html')
+            host.deploy('redeploy', 'http://example.test', sha='feedface0123')
+            self.assertEqual(build.call_args.kwargs['sha'], 'feedface0123')
+            host.deploy('dev-start', 'http://example.test', sha='feedface0456')
+            self.assertEqual(build_server.call_args.kwargs['sha'], 'feedface0456')
+
+    def _bundle(self, sha='0123456789ab', name=None):
+        bundle = self.root / 'bundle'
+        (bundle / 'bin').mkdir(parents=True)
+        (bundle / 'static').mkdir()
+        (bundle / 'bin' / host.NAME).write_text('prebuilt binary')
+        (bundle / 'static/200.html').write_text('prebuilt html')
+        (bundle / 'release.json').write_text(json.dumps({'name': name or host.NAME, 'build_sha': sha}))
+        return bundle
+
+    def test_prebuilt_redeploy_stages_bundle_without_compiling(self):
+        bundle = self._bundle()
+        host.BIN.parent.mkdir(parents=True); host.BIN.write_text('old binary')
+        host.STATIC_DIR.mkdir(); (host.STATIC_DIR / '200.html').write_text('old html')
+        events = []
+        with patch.object(host, 'guarded', side_effect=AssertionError('compiled on the target')), \
+             patch.object(host, 'build', side_effect=AssertionError('built on the target')), \
+             patch.object(host, 'build_server', side_effect=AssertionError('built on the target')), \
+             patch.object(host, 'check_candidate', side_effect=lambda c, s: events.append(('check', c.build_sha))), \
+             patch.object(host, 'stop_sessions', side_effect=lambda: events.append('stop')), \
+             patch.object(host, 'port_free', return_value=True), \
+             patch.object(host, 'allocate_ports', return_value={'server': 42111, 'dev': 42112}), \
+             patch.object(host, 'start_components', side_effect=lambda *a: events.append('start')), \
+             patch.object(host, 'apply_caddy'):
+            host.deploy('redeploy', 'http://example.test', prebuilt=str(bundle))
+        self.assertEqual(events, [('check', '0123456789ab'), 'stop', 'start'])
+        self.assertEqual(host.BIN.read_text(), 'prebuilt binary')
+        self.assertTrue(os.access(host.BIN, os.X_OK))
+        self.assertEqual((host.STATIC_DIR / '200.html').read_text(), 'prebuilt html')
+        self.assertEqual((bundle / 'bin' / host.NAME).read_text(), 'prebuilt binary')  # Bundle kept for rollback.
+
+    def test_prebuilt_refuses_foreign_or_incomplete_bundles_before_stopping(self):
+        host.STATIC_DIR.mkdir(); (host.STATIC_DIR / '200.html').write_text('old html')
+        cases = {'foreign': lambda b: (b / 'release.json').write_text(json.dumps({'name': 'other', 'build_sha': 'abc'})),
+                 'bad sha': lambda b: (b / 'release.json').write_text(json.dumps({'name': host.NAME, 'build_sha': '$(x)'})),
+                 'no binary': lambda b: (b / 'bin' / host.NAME).unlink(),
+                 'no fallback': lambda b: (b / 'static/200.html').unlink()}
+        for label, damage in cases.items():
+            with self.subTest(label), patch.object(host, 'stop_sessions') as stop, \
+                 patch.object(host, 'check_candidate') as check:
+                bundle = self._bundle()
+                damage(bundle)
+                with self.assertRaises((ValueError, RuntimeError)):
+                    host.deploy('redeploy', 'http://example.test', prebuilt=str(bundle))
+                stop.assert_not_called(); check.assert_not_called()
+                shutil.rmtree(bundle)
+        self.assertEqual((host.STATIC_DIR / '200.html').read_text(), 'old html')
+        with self.assertRaisesRegex(ValueError, 'setup and redeploy'):
+            host.deploy('start', 'http://example.test', prebuilt=str(self.root))
+
+    def test_candidate_check_refuses_a_binary_reporting_another_build(self):
+        candidate = host.Candidate(self.root, self.root, self.root / 'bin', self.root / 'static', 'expected0001')
+        for reported, ok in (('expected0001', True), ('dev', False), (None, False)):
+            with self.subTest(reported=reported), \
+                 patch.object(host, 'allocate_ports', return_value={'server': 42111, 'dev': 42112}), \
+                 patch.object(host, 'tmuxnew'), patch.object(host, 'wait_health'), \
+                 patch.object(host, 'health_build', return_value=reported), patch.object(host, 'run') as run:
+                if ok:
+                    host.check_candidate(candidate, host.parse_site_url('http://example.test'))
+                else:
+                    with self.assertRaisesRegex(RuntimeError, 'expected0001'):
+                        host.check_candidate(candidate, host.parse_site_url('http://example.test'))
+                self.assertEqual(run.call_args.args[0][:2], ['tmux', 'kill-session'])
+
+    def test_hosting_config_carries_build_sha_placeholder(self):
+        config = json.loads((ROOT / 'tools/project.json').read_text())['hosting']
+        self.assertIn('-X main.build={build_sha}', config['server_build_args'])
+        self.assertEqual(config['health_build_key'], 'build')
 
 
 def _free_local_port():
@@ -355,7 +502,16 @@ class FragmentModeTests(unittest.TestCase):
             caddy_layout='fragment',
             caddyfile='/a/Caddyfile',
             caddy_sites='/b/sites.caddy',
+            prebuilt=None,
+            sha=None,
         )
+
+    def test_main_parses_prebuilt_and_build_sha(self):
+        with patch.object(host, 'deploy') as deploy_mock, \
+             patch.object(sys, 'argv', ['self_host.py', 'redeploy', '--prebuilt', 'bundle', '--build-sha', 'abc123']):
+            host.main()
+        self.assertEqual(deploy_mock.call_args.kwargs['prebuilt'], 'bundle')
+        self.assertEqual(deploy_mock.call_args.kwargs['sha'], 'abc123')
 
     def test_fragment_validation_refusals_and_symlink_top_level(self):
         top = self.root / 'Caddyfile'

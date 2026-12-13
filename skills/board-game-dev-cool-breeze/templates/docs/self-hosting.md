@@ -22,7 +22,8 @@ short project label. These variables never name a remote deployment machine.
 Alternatively pass `--url http://your-intranet-name` or an HTTPS origin.
 The URL is remembered in private `.self-host/config.json`. Configure DNS and
 network access for that URL separately. Run on the actual serving host, so
-port checks inspect the right machine. Remote shipping is deliberately omitted.
+port checks inspect the right machine. To release to another host without
+compiling there, use `tools/ship.py` (below).
 
 ```sh
 python3 self_host.py setup --url http://localhost
@@ -61,6 +62,29 @@ from `BGD_STATIC_DIR` or a `{static_dir}` CLI argument. Use `{data_dir}` or
 `BGD_DATA_DIR` for storage: these point to disposable data during candidate
 checks and `.self-host/data` when serving. Never hardcode a live database path
 in candidate CLI flags. All source/build directories must be project-relative.
+
+The health endpoint answers JSON such as `{"game": "<name>", "build": "<sha>"}`.
+`hosting.health_build_key` (`"build"` by default; remove it to skip the check)
+names the field, and `hosting.server_build_args` passes the commit to the
+binary: its `{build_sha}` placeholder is filled with
+`--build-sha`, else `BGD_BUILD_SHA`, else the checkout's git HEAD (with
+`-dirty` for uncommitted tracked edits). The SHA is read from the live checkout
+before the copy, because the candidate tree has no `.git`; the candidate check
+then refuses a binary that reports another build. The default
+`["-ldflags", "-X main.build={build_sha}"]` sets a `build` string variable in
+package `main`.
+
+`tools/ship.py` builds once on this machine and releases to a small host:
+`build` exports the committed HEAD with `git archive`, builds the static client
+and cross-compiles the server into a bundle (`release.json`, `bin/<name>`,
+`static/` and a `kit/` with this script and its config); `push` copies it over
+ssh and rsync and runs `self_host.py redeploy --prebuilt <bundle>` there, which
+stages the bundle as the candidate and compiles nothing; `verify` then requires
+`<url>/health` to report the game and that build. `release` does all three.
+The target comes from `--host`/`--dir`/`--url`, else `BGD_DEPLOY_HOST`,
+`BGD_DEPLOY_DIR` and the URL derived from `BGD_DEFAULT_DOMAIN`, else the
+gitignored `.self-host/deploy.json`, so no target detail enters git. Use
+`push --dry-run` to print the commands first.
 
 Build isolation and an HTTP health probe do not implement application-specific
 stored-game compatibility scans, stopped-writer backups, migrations or automatic

@@ -2,9 +2,12 @@
 
 `templates/self_host.py` implements the owner's hosting contract ([requirements.md](requirements.md),
 "Self-hosting and intranet use") on the serving host itself. Once production runs on a small or
-shared host, add a `ship` step: build once on the development machine from a fixed commit, copy that
-one artifact to each host in turn, check it, and keep a rollback. The template leaves `ship` out
-because it needs private target details, which belong in gitignored config.
+shared host, use a `ship` step: build once on the development machine from a fixed commit, copy that
+one artifact to each host in turn, check it, and keep a rollback. `templates/tools/ship.py` does
+this: it builds a release bundle from the committed HEAD with the commit injected for `/health`,
+copies it over ssh, runs `self_host.py redeploy --prebuilt` there and checks `/health` for that
+build. It reads the target from the environment or gitignored config, so no target detail enters
+the repository.
 
 The template gives basic self-hosting: build first, then stop, swap and start, with the old server
 untouched if the build fails. A **safe production release**, once real players have stored games, is
@@ -58,3 +61,5 @@ Each lesson is a rule and its reason. The label says how strong the evidence was
 - **10.18** Once deployment authority is granted, deploy ready gated work without asking for the same permission after every change. Keep feature-release readiness and any temporary play-session deployment freeze as explicit independent constraints. *(owner decision)*
 
 - **10.19** Support explicit HTTP and HTTPS hosting policy, including redirects or a deliberate dual-scheme exception, and print the final served URL. In restricted networks the usual secure-only assumptions may prevent players from reaching an otherwise healthy game. *(owner decision)*
+
+- **10.20** Once the first screen is usable, have a service worker download the selected art set in the background at low concurrency into a cache named by the art set's version, so later screens show art at once and survive a poor network. A new version replaces the old cache and its entries are deleted, and the live API and WebSocket stay outside it (10.15). The warm-up list comes from the public art index, never from the current deal (8.17), and the warm-up is skipped when the browser signals a data-saver preference. *(owner decision)*

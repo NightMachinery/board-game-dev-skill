@@ -42,7 +42,8 @@ Use this order to make the first quick gate runnable:
    every push; the wider set reads `E2E_FULL=1`. See the skill's testing
    reference, "The game driver".
 9. Configure the local/dev URL and hosting layout, run the hosting adoption
-   check and use its printed frontend URL for screenshots. Production
+   check and use its printed frontend URL for screenshots. For a small
+   production host, release with `tools/ship.py` instead of building there. Production
    deployment requires the owner's explicit deployment authority.
 
 Standalone tool checks from this directory require Python 3 and Node 22+:

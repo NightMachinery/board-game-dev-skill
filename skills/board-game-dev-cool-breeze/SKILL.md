@@ -219,7 +219,8 @@ which skill was unavailable.
 ## Deployment
 
 Read [references/deployment.md](references/deployment.md) and adopt
-`templates/self_host.py`, which runs on the serving host. Defaults:
+`templates/self_host.py`, which runs on the serving host, and `templates/tools/ship.py`, which
+releases a build made elsewhere to a small host. Defaults:
 `setup|redeploy|start|stop|dev-start|status`, with `setup` and `redeploy` building before they
 stop the old server, no extra static file server (Caddy serves the build, or the Go server embeds
 it, by your judgement), blocks in `~/Caddyfile` with an explicit redirect between schemes, uncommon
