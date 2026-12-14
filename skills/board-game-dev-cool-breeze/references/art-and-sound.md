@@ -10,6 +10,14 @@ Two pipelines, matched to what each asset needs, under one theme ([themes.md](th
 - **Bitmaps** (card, board and token art, backs, textures) come from an image model, strictly one at
   a time through the guard's `codex` lane (`templates/tools/art/generate.mjs`). Every prompt is the
   theme's style prefix, then the kind template, then the subject, then any amendment from review.
+- **Art that sits on the board or the page** (pieces, tokens, emblems, symbols) has no ground of
+  its own: the theme's ground shows around it and the subject fills its slot. Mark its kind
+  `"alpha": true` in `tools/project.json`. Ask the generator for a transparent background and a
+  PNG, and check the file for real transparency, because a generator's default output can be an
+  opaque JPEG under any file name. Where the generator cannot do it, draw on a flat ground and
+  clear only the ground connected to the image's border, so whites inside the outline stay. Review
+  such art on the theme's ground at its display size, never on white. Scenes that fill their slot
+  (cards, the board's ground) keep their painted ground.
 - **Originals** are committed losslessly (WebP, pixel-identical to the generated PNG); **shipped**
   files are derived AVIF with content hashes and per-size byte budgets; the app references only
   approved art through a generated index and draws placeholders for the rest. The manifest records

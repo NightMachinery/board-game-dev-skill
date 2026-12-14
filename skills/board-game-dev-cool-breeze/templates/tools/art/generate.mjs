@@ -26,7 +26,8 @@ await main(async (args) => {
   if (!prefix || !template) throw new Error('style needs a quoted prefix and a kind template');
   const amendment = args.amend ?? a.promptAmend ?? '';
   const prompt = `${prefix} ${template.replaceAll('{subject}', a.subject).replaceAll('{accent}', a.accent ?? '')} ${amendment}`;
-  const instruction = `Call image_gen exactly once: ${prompt}. Size ${a.spec.gen}. Do nothing else. Reply DONE.`;
+  const ground = a.spec.alpha ? ' Transparent background, PNG with an alpha channel.' : '';
+  const instruction = `Call image_gen exactly once: ${prompt}. Size ${a.spec.gen}.${ground} Do nothing else. Reply DONE.`;
   if (args['dry-run']) { console.log(instruction); return; }
   const bin = process.env.CODEX_BIN;
   if (!bin || !path.isAbsolute(bin)) throw new Error('set CODEX_BIN to the absolute path of the real Codex CLI binary');
@@ -42,6 +43,8 @@ await main(async (args) => {
   const dimensions = (await run('magick', ['identify', '-format', '%w %h', src])).stdout.trim().split(' ').map(Number);
   const [w, h] = a.spec.gen.split('x').map(Number), [aw, ah] = dimensions;
   if (aw < w || ah < h || Math.abs(aw / ah - w / h) > 0.02) throw new Error('generated image has the wrong shape/size');
+  if (a.spec.alpha && (await run('magick', ['identify', '-format', '%[opaque]', src])).stdout.trim() !== 'False')
+    throw new Error('this kind needs a transparent background and the generated image is opaque');
   const attempt = a.attempt + 1, dest = path.join(paths(args.theme).raw, args.id, `${attempt}.png`);
   await fs.mkdir(path.dirname(dest), { recursive: true });
   await fs.copyFile(src, dest, fs.constants.COPYFILE_EXCL);

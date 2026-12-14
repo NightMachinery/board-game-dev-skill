@@ -42,7 +42,10 @@ node tools/art/index.mjs --theme THEME
 
 The generator automatically enters the guard's exclusive `codex` lane and
 generates exactly one bitmap per call. Submit once and wait for its outcome.
-It requires exactly one new PNG and verifies its shape and pixel size.
+It requires exactly one new PNG and verifies its shape and pixel size. A kind
+with `"alpha": true` in `art.kinds` is asked for a transparent background and
+refused when the PNG is opaque; give `sheet.mjs` the theme's page colour as
+`--ground '#rrggbb'` so transparent art is reviewed on the ground it will sit on.
 Review files are arrays of `{id,attempt,fingerprint,status,reviewer,reasons,amend?}`;
 copy the full fingerprint from the manifest. Only an explicit approval ships
 that attempt. A subject, style or size change clears approval and outputs on
