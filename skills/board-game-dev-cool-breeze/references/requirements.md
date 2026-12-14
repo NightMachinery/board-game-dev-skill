@@ -89,6 +89,11 @@ vertical skeleton, because it tests the hosting as much as the client.
 - **Pages that say they are offline.** A page that needs the server says so in a sentence, offers
   a retry control, and retries by itself on the browser's `online` event. The installed app has no
   reload button and no address bar, so every screen also needs its own way back to Home.
+- **Pages left open across a release.** An installed app resumes its old page, which keeps
+  sending what the old code sends. Check for a new build when the page is shown or focused again
+  and when the server refuses a request as malformed (SvelteKit's `updated`), and reload, at most
+  once a minute so a version file some cache holds back cannot make the page loop. Nothing is
+  lost, because the game lives on the server.
 - **An install offer on Home.** A button when the browser hands the page an install prompt
   (listen at module level from the root layout; the event comes once and early), one line of
   instructions in Safari on a phone, which has no prompt, and nothing inside the installed app.
