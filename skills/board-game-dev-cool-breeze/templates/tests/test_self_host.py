@@ -56,6 +56,7 @@ class HostingTests(unittest.TestCase):
             self.assertIn(f'{other}://example.test {{\n    redir {scheme}://example.test{{uri}} permanent', text)
             self.assertIn('file_server', text)
             self.assertIn('try_files {path} {path}.html /200.html', text)
+            self.assertIn('header @manifest Content-Type "application/manifest+json"', text)
             self.assertIn('reverse_proxy localhost:42111', text)
             self.assertNotIn('localhost:42112', text)
 

@@ -65,3 +65,14 @@ Use accessible names and native keyboard semantics. Tab from the anchor enters
 the first control; Shift-Tab returns, and Tab after the last control continues
 through the page. Escape still closes the tooltip. Extra controls are an agent
 design choice, not a reason to turn preview stacks into nested interactions.
+
+Copy `src/service-worker/` for the offline shell and set its cache prefix to
+the project's name. Exclude that directory from the app's `tsconfig.json` and
+check it by itself (`tsc --noEmit -p src/service-worker` in the `check`
+script), since it runs in a worker scope. Add `static/manifest.webmanifest`,
+the icons and the manifest and touch-icon links in `app.html`. Import
+`ui/install-offer.svelte.ts` from the root layout, so the browser's one early
+install prompt is caught, and place `ui/Install.svelte` on Home with
+translated texts. Copy `e2e/pwa.spec.ts` into the browser suite and adapt its
+selectors. The requirement and its reasons are in
+`references/requirements.md`, "Installable as an app".

@@ -52,7 +52,7 @@ Each lesson is a rule and its reason. The label says how strong the evidence was
 
 - **10.14** Put a generated content hash in every changing asset URL and revalidate stable entry documents. Cache headers alone cannot guarantee that an intermediary or service worker will deliver a changed script promptly. *(seen repeatedly)*
 
-- **10.15** Keep live API and WebSocket paths outside offline caches, and bound runtime art and audio caches. An installable shell can work offline without pretending that server-authoritative gameplay does. *(seen repeatedly)*
+- **10.15** Keep live API and WebSocket paths outside offline caches, and bound runtime art and audio caches. An installable shell can work offline without pretending that server-authoritative gameplay does. Serve page requests from the network first and the kept fallback page only when the request fails, so the shell never delays a new build. After the first release, fetch the manifest, the worker and the fallback page from the live site: a file server with a catch-all fallback answers a missing one with the page and status 200, and a manifest without its own type is sent as plain text. *(seen repeatedly)*
 
 - **10.16** Verify the public health endpoint's expected build version and run a bounded real-UI smoke after deployment. Report the probe's vantage point and surface persistent TLS or routing errors instead of hiding them in retry loops. *(seen repeatedly)*
 

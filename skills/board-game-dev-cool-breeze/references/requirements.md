@@ -63,7 +63,43 @@ the choice as a decision.
 - Below the smallest size the layout supports, a notice asks for a larger window or a rotation. A
   tap dismisses it and shows the squeezed layout anyway, because a cramped layout can still be
   useful (a split screen, a quick look).
-- Install-to-home-screen and fullscreen controls are offered where the browser supports them.
+- A fullscreen control is offered where the browser supports it.
+
+## Installable as an app
+
+The game installs from the browser to the home screen and then opens without the browser's bars.
+It is still a network game: the **offline shell** (the files a service worker keeps so the app
+opens without a connection) shows the pages, and play needs the server. Build it with the
+vertical skeleton, because it tests the hosting as much as the client.
+
+- **A manifest with a stable name**, `manifest.webmanifest`: the game's name, a short name of at
+  most 12 characters for the launcher, `display: standalone`, start and scope at the root, and the
+  background and theme colour of the launch theme's page (a unit test compares them with the theme
+  token, since JSON cannot read one). The page's `theme-color` is set from the token at runtime.
+- **Icons drawn for the purpose**, in the theme's idiom and from its palette: 192 and 512 for any
+  use, a 512 maskable one that is full-bleed with its subject inside the middle 80% (launchers crop
+  to a circle), and a 180 touch icon without transparency. Keep the vector sources beside the PNG
+  files and look at a sheet of them, cropped to a circle and at small size, before committing.
+- **A service worker that keeps the shell**: the fallback page, the build's content-hashed files
+  and the small public files, stored as a whole in a cache named by the build's version, with older
+  versions deleted on activation. A page request goes to the network first, so a new build shows on
+  the next load, and falls back to the shell only when the request fails. The live routes (the API,
+  the WebSocket, `/health`) are never answered from a cache. Versioned art has its own cache
+  ([deployment.md](deployment.md), 10.20).
+- **Pages that say they are offline.** A page that needs the server says so in a sentence, offers
+  a retry control, and retries by itself on the browser's `online` event. The installed app has no
+  reload button and no address bar, so every screen also needs its own way back to Home.
+- **An install offer on Home.** A button when the browser hands the page an install prompt
+  (listen at module level from the root layout; the event comes once and early), one line of
+  instructions in Safari on a phone, which has no prompt, and nothing inside the installed app.
+- **Checked in the browser suite and on the live site.** The suite reads the manifest and the size
+  of every icon, asks Chromium for installability errors, opens Home, the rules and a room address
+  without a connection, and checks that the live routes fail offline. After the first release,
+  check that the live site serves the manifest (as `application/manifest+json`), the worker and
+  the fallback page as themselves and not as the fallback page; `self_host.py` names the
+  manifest's type in the Caddy block for this reason.
+
+`templates/web` has the worker, the install offer and the browser test.
 
 ## Tooltips on everything
 

@@ -53,7 +53,7 @@ Do these with the owner before any code. Explain each choice with its tradeoffs 
    deliberately deferred.
 3. **Default requirements.** Walk through [references/requirements.md](references/requirements.md)
    (identity, device migration, roles, spectators, self-hosting, intranet use, tooltips, phone
-   first) and ask which, if any, the owner wants changed.
+   first, install as an app) and ask which, if any, the owner wants changed.
 4. **Art direction.** Propose three to five distinct themes for the game: always offer the bundled
    themes that fit, plus fresh ones drawn from the game's setting. For each, give its mood, palette,
    idiom, whether it is light or dark, how it reads at thumbnail size on a phone, what would make
@@ -100,8 +100,9 @@ adoption order. In short:
    action and event types, by path). Every worker reads it first.
 5. Pin each toolchain (Go, Node, pnpm) once, and make every other place that needs the version
    (CI, the deploy script) read it or be checked against it.
-6. Milestone 0 is a **vertical skeleton**: the server with `/health`, the client shell, one room
-   over WebSocket, a browser smoke test, CI, and `self_host.py setup` serving it at the real URL.
+6. Milestone 0 is a **vertical skeleton**: the server with `/health`, the client shell, installable
+   as an app (manifest, icons, offline shell), one room over WebSocket, a browser smoke test, CI,
+   and `self_host.py setup` serving it at the real URL.
    Toolchain and deployment problems surface here, before game logic buries them.
 
 ## The default stack and its seams

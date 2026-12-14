@@ -30,8 +30,10 @@ older order (engine, bots, server, then client) had every module, its measuring 
 its art before anyone could play it, and still had to reorder its plan to get there.
 
 1. **M0: bootstrap.** The working agreement, the guard, toolchain pins, CI, the server with
-   `/health`, the client shell, one WebSocket room, a browser smoke test and self-hosting at the
-   real URL. Acceptance: a fresh clone runs the quick gate and the smoke test, and the URL serves.
+   `/health`, the client shell, installable as an app ([requirements.md](requirements.md),
+   "Installable as an app"), one WebSocket room, a browser smoke test and self-hosting at the real
+   URL. Acceptance: a fresh clone runs the quick gate and the smoke test, the URL serves, and
+   Chromium reports no installability error there.
 2. **M1: rules and data.** The rules reference in original wording, the edition and scope, the
    glossary, the rulings file, and the data for the first playable card, reconciled and verified.
    The rest of a large catalogue continues in mechanic groups beside later milestones

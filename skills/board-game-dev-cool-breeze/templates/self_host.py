@@ -217,6 +217,8 @@ def render_caddy_block(site, mode, ports):
         frontend = (f'\t\treverse_proxy localhost:{ports["dev"]}' if mode == 'dev' else
                     f'\t\troot * {json.dumps(str(STATIC_DIR))}\n'
                     '\t\theader Cache-Control "no-cache"\n'
+                    '\t\t@manifest path *.webmanifest\n'
+                    '\t\theader @manifest Content-Type "application/manifest+json"\n'
                     '\t\ttry_files {path} {path}.html /200.html\n\t\tfile_server')
         body = f'''    @backend path /api /api/* /ws /health
     handle @backend {{
