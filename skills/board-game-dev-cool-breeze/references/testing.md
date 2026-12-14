@@ -148,3 +148,5 @@ Each lesson is a rule and its reason. The label says how strong the evidence was
 - **6.28** Accept a slice that changes the screen on real-game screenshots its agent has looked at, at the narrowest phone, a common phone and desktop, in each affected direction or locale. Bounds, overflow and error counts cannot show whether a player can read the state, and leaving every look to the milestone review finds a slice's regressions only after later slices build on them. *(seen repeatedly)*
 
 - **6.29** Keep gallery and real-game screenshots as separate evidence, but capture the complete current viewer UI in both. Masking game information hides defects, and clearing staged choices destroys the state under review. Protect credentials and personal information rather than treating game state as personal data. *(owner decision)*
+
+- **6.30** Run the browser games against the production build, and fail every driver wait with the page's console errors and uncaught exceptions. An error only the production build throws otherwise shows as a wait that times out without a reason. *(seen once)*
