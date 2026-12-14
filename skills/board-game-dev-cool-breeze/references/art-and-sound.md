@@ -24,7 +24,7 @@ Two pipelines, matched to what each asset needs, under one theme ([themes.md](th
 
 From the first playable milestone, give every distinct object players compare (each card, enemy,
 relic, tile) its own generated picture, so playtests look like the game and nobody mistakes a
-shared placeholder for a bug. Mark each one `"prototype": true` in its subject entry, which the
+shared placeholder for a bug. Mark each one `"stage": "prototype"` in its subject entry, which the
 manifest carries, and approve it for play with that mark. Coverage matters more than finish here,
 so prototype art may be generated as a sheet of distinct subjects in one call and cut into panels.
 It still follows the theme's style prefix and the aspect ratio of its slot (8.10). Final art
