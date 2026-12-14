@@ -38,7 +38,7 @@ Each lesson is a rule and its reason. The label says how strong the evidence was
 
 - **4.15** Give client identifiers and sequence counters matching lifetimes. A component remount that resets the counter while retaining its identifier can make valid new requests look like old duplicates. *(seen once)*
 
-- **4.16** Make rematch creation idempotent and crash-resumable with one durably reserved successor code. Simultaneous requests or a restart between writes must not produce different next games. *(seen repeatedly)*
+- **4.16** Make rematch creation idempotent and crash-resumable: simultaneous requests, a retry or a restart between writes yield one next game. It is never linked to an unrelated game, never overwrites a live one, and a successor that is lost and created again does not deal hands its first players already saw. *(seen repeatedly)*
 
 - **4.17** Generate client wire types from server DTOs and type-check actual recorded frames against them. Type generation alone cannot prove that the runtime serializer emits the declared shape. *(seen repeatedly)*
 
