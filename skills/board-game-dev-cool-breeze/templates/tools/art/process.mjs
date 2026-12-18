@@ -20,7 +20,12 @@ await main(async ({ theme, id, src, out }) => {
       if (!/^[a-z][a-z0-9-]*$/.test(size.name) || ![size.w, size.h, size.budget].every((x) => Number.isInteger(x) && x > 0))
         throw new Error('invalid size/budget configuration');
       const png = path.join(scratch, `${size.name}.png`), avif = path.join(scratch, `${size.name}.avif`);
-      await run('magick', [original, '-resize', `${size.w}x${size.h}^`, '-gravity', 'center', '-extent', `${size.w}x${size.h}`, png]);
+      // -extent paints the default (opaque) background even for a same-size canvas, which
+      // flattens alpha; kinds marked alpha extend onto a transparent background instead.
+      await run('magick', [original, '-resize', `${size.w}x${size.h}^`, ...(a.spec.alpha ? ['-background', 'none'] : []),
+        '-gravity', 'center', '-extent', `${size.w}x${size.h}`, png]);
+      if (a.spec.alpha && (await run('magick', [png, '-format', '%[opaque]', 'info:'])).stdout.trim() === 'True')
+        throw new Error(`alpha kind lost its transparency: ${id}/${size.name}`);
       let bytes;
       for (const quality of [55, 45, 35]) {
         await run('avifenc', ['-q', String(quality), '--speed', '6', png, avif]);

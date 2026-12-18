@@ -76,6 +76,23 @@ test('native lossless processing and approval gate', { skip: !process.env.ART_IN
   call('gate.mjs');
 });
 
+test('alpha kinds keep transparency through processing', { skip: !process.env.ART_INTEGRATION }, async () => {
+  await theme('alpha');
+  const raw = path.join(paths('alpha').raw, 'city/sample/1.png');
+  await fs.mkdir(path.dirname(raw), { recursive: true });
+  execFileSync('magick', ['-size', '32x32', 'xc:none', '-fill', '#3c6a46', '-draw', 'circle 16,16 16,4', raw]);
+  const spec = { gen: '32x32', alpha: true, sizes: [{ name: 'main', w: 16, h: 16, budget: 20000 }] };
+  const a = { id: 'city/sample', status: 'generated', attempt: 1, fingerprint: 'fixture', spec };
+  await writeJSON(paths('alpha').manifest, { theme: 'alpha', assets: { 'city/sample': a } });
+  const call = (script, ...args) => execFileSync(process.execPath, [new URL(script, import.meta.url).pathname, '--theme', 'alpha', ...args], { env: process.env, encoding: 'utf8' });
+  const review = path.join(scratch, 'review-alpha.json');
+  await writeJSON(review, [{ id: 'city/sample', attempt: 1, status: 'approved', fingerprint: 'fixture', reviewer: 'reviewer', reasons: 'Shape checked.' }]);
+  call('apply-review.mjs', '--review', review); call('process.mjs', '--id', 'city/sample');
+  const decoded = path.join(scratch, 'alpha-decoded.png');
+  execFileSync('avifdec', [path.join(paths('alpha').shipped, 'city/sample@main.avif'), decoded]);
+  assert.equal(execFileSync('magick', [decoded, '-format', '%[opaque]', 'info:'], { encoding: 'utf8' }).trim(), 'False');
+});
+
 test('generation reuses review amendments unless the command overrides them', async () => {
   await theme('amended');
   await writeJSON(paths('amended').manifest, { theme: 'amended', assets: { 'card/sample': {
